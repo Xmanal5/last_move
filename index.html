@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Last Move</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Tahoma, Arial, sans-serif
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+            background:
+                radial-gradient(circle at 18% 18%, rgba(99, 34, 140, .42), transparent 28%),
+                radial-gradient(circle at 68% 70%, rgba(49, 25, 98, .45), transparent 34%),
+                linear-gradient(135deg, #14001f 0%, #210039 45%, #050009 100%);
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: .32;
+            background-image: radial-gradient(#fff 1.3px, transparent 1.3px);
+            background-size: 165px 165px;
+            background-position: 80px 80px;
+        }
+
+        .hidden {
+            display: none !important
+        }
+
+        .page {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            padding: 22px
+        }
+
+        #homePage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 34px;
+            padding-bottom: 90px
+        }
+
+        .title {
+            margin: 0;
+            font-size: 66px;
+            line-height: 1;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 10px 30px rgba(0, 0, 0, .35)
+        }
+
+        .panel {
+            width: fit-content;
+            max-width: 95vw;
+            margin: 0 auto;
+            background: rgba(7, 1, 15, .92);
+            border-radius: 18px;
+            padding: 18px 28px;
+            box-shadow: 0 18px 35px rgba(0, 0, 0, .55)
+        }
+
+        .form-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 34px;
+            flex-wrap: nowrap
+        }
+
+        .group {
+            display: flex;
+            align-items: center;
+            gap: 16px
+        }
+
+        .label {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 800;
+            color: #fff;
+            white-space: nowrap
+        }
+
+        .file-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            direction: ltr;
+            gap: 8px;
+            width: 210px;
+            height: 58px;
+            padding: 7px 9px;
+            background: rgba(235, 232, 246, .28);
+            border: 2px solid rgba(255, 255, 255, .32);
+            border-radius: 17px
+        }
+
+        .file-name {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #fff;
+            font-size: 14px;
+            text-align: right
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+            transition: .2s ease
+        }
+
+        .browse-btn {
+            height: 42px;
+            min-width: 128px;
+            padding: 0 18px;
+            border-radius: 13px;
+            background: linear-gradient(180deg, #f7f4ff, #ded9ec);
+            color: #2b183c;
+            font-size: 18px
+        }
+
+        .hidden-input {
+            display: none
+        }
+
+        select {
+            width: 150px;
+            height: 58px;
+            padding: 0 18px;
+            border-radius: 17px;
+            border: none;
+            background: linear-gradient(180deg, #f7f4ff, #e4dfef);
+            color: #2a193b;
+            font-size: 22px;
+            outline: none
+        }
+
+        select option {
+            color: #111
+        }
+
+        .divider {
+            display: none
+        }
+
+        .actions {
+            text-align: center
+        }
+
+        .start-btn,
+        .result-btn {
+            width: 310px;
+            height: 63px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #fbf9ff, #e0dcec);
+            color: #321b42;
+            font-size: 27px;
+            font-weight: 900;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, .22)
+        }
+
+        .error {
+            min-height: 28px;
+            margin-top: -18px;
+            text-align: center;
+            color: #ffc5d6;
+            font-size: 20px;
+            font-weight: 800
+        }
+
+        .game-topbar {
+            max-width: 1180px;
+            margin: 0 auto 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center
+        }
+
+        .game-title {
+            margin: 0;
+            font-size: 34px;
+            font-weight: 900
+        }
+
+        .game-subtitle {
+            margin-top: 6px;
+            color: #e7d9ff;
+            font-size: 16px
+        }
+
+        .back-btn {
+            background: linear-gradient(180deg, #fbf9ff, #e0dcec);
+            color: #321b42;
+            padding: 10px 20px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 900
+        }
+
+        .game-stats {
+            max-width: 1180px;
+            margin: 0 auto 14px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px
+        }
+
+        .team-score-card {
+            background: rgba(7, 1, 15, .86);
+            border-radius: 16px;
+            padding: 12px;
+            border: 3px solid transparent;
+            text-align: center;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, .35)
+        }
+
+        .team-score-card.active {
+            transform: translateY(-2px) scale(1.02)
+        }
+
+        .team-name {
+            font-size: 18px;
+            margin-bottom: 4px;
+            font-weight: 900
+        }
+
+        .team-score {
+            font-size: 30px;
+            font-weight: 900
+        }
+
+        .board-shell {
+            max-width: 980px;
+            margin: 0 auto;
+            background: rgba(7, 1, 15, .72);
+            padding: 14px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, .08);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, .35)
+        }
+
+        .board-grid {
+            direction: rtl;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px
+        }
+
+        .board-cell {
+            height: 68px;
+            border-radius: 16px;
+            background: linear-gradient(180deg, #f7f4ff, #ded9ec);
+            color: #321b42;
+            font-size: 28px;
+            font-weight: 900;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, .22)
+        }
+
+        .board-cell:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            filter: brightness(1.05)
+        }
+
+        .board-cell.glow {
+            animation: glowPulse 1s infinite
+        }
+
+        @keyframes glowPulse {
+            0% {
+                box-shadow: 0 0 0 2px rgba(255, 255, 255, .25)
+            }
+
+            50% {
+                box-shadow: 0 0 22px 7px currentColor
+            }
+
+            100% {
+                box-shadow: 0 0 0 2px rgba(255, 255, 255, .25)
+            }
+        }
+
+        .turn-panel {
+            max-width: 980px;
+            margin: 14px auto 0;
+            background: rgba(7, 1, 15, .78);
+            border-radius: 20px;
+            padding: 14px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, .08);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, .28)
+        }
+
+        .turn-text-main {
+            font-size: 22px;
+            margin-bottom: 6px;
+            font-weight: 900
+        }
+
+        .turn-text-sub {
+            font-size: 17px;
+            color: #e7d9ff
+        }
+
+        .current-team-badge {
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-weight: 900;
+            color: white;
+            display: inline-block;
+            min-width: 110px
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 0, 10, .78);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 999
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(7, 1, 15, .96);
+            border-radius: 28px;
+            padding: 28px;
+            border: 1px solid rgba(255, 255, 255, .12);
+            box-shadow: 0 24px 55px rgba(0, 0, 0, .45)
+        }
+
+        .question-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px
+        }
+
+        .question-team {
+            font-size: 22px;
+            font-weight: 900;
+            padding: 8px 16px;
+            border-radius: 999px;
+            color: white
+        }
+
+        .timer-box {
+            min-width: 78px;
+            text-align: center;
+            background: linear-gradient(180deg, #f7f4ff, #ded9ec);
+            color: #321b42;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 28px;
+            font-weight: 900
+        }
+
+        .timer-box.danger {
+            background: #ef4444;
+            color: white;
+            animation: pulse .8s infinite
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1)
+            }
+
+            50% {
+                transform: scale(1.08)
+            }
+
+            100% {
+                transform: scale(1)
+            }
+        }
+
+        .question-text {
+            background: rgba(255, 255, 255, .06);
+            border-radius: 18px;
+            padding: 20px;
+            font-size: 28px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 800
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px
+        }
+
+        .option-btn,
+        .power-btn {
+            padding: 16px;
+            font-size: 20px;
+            border-radius: 16px;
+            background: linear-gradient(180deg, #f7f4ff, #ded9ec);
+            color: #321b42;
+            font-weight: 900
+        }
+
+        .powers-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 16px
+        }
+
+        .power-btn {
+            font-size: 16px;
+            padding: 12px
+        }
+
+        .power-btn:disabled {
+            opacity: .35;
+            cursor: not-allowed
+        }
+
+        .result-modal .modal-card {
+            max-width: 650px;
+            text-align: center
+        }
+
+        .result-title {
+            font-size: 34px;
+            margin: 0 0 14px;
+            font-weight: 900
+        }
+
+        .result-details {
+            font-size: 36px;
+            line-height: 1.9;
+            color: #e2e8f0;
+            margin-bottom: 18px;
+            font-weight: 900
+        }
+
+        .scores-list {
+            display: none
+        }
+
+        @media(max-width:900px) {
+
+            .board-shell,
+            .turn-panel {
+                max-width: 92vw
+            }
+
+            .board-grid {
+                grid-template-columns: repeat(4, 1fr)
+            }
+
+            .options-grid,
+            .powers-row {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media(max-width:600px) {
+            .title {
+                font-size: 42px
+            }
+
+            .form-row,
+            .group {
+                flex-direction: column
+            }
+
+            .file-box,
+            select,
+            .start-btn {
+                width: 100%
+            }
+
+            .board-grid {
+                grid-template-columns: repeat(3, 1fr)
+            }
+
+            .board-cell {
+                height: 58px;
+                font-size: 22px
+            }
+
+            .question-text {
+                font-size: 20px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page" id="homePage">
+        <div class="hero">
+            <h1 class="title" id="title"></h1>
+        </div>
+
+        <div class="panel">
+            <div class="form-row">
+                <div class="group">
+                    <span class="label">رفع ملف اللعبة..</span>
+                    <div class="file-box">
+                        <span class="file-name" id="fileName">لم يتم اختيار ملف بعد</span>
+                        <button type="button" class="browse-btn" id="browseBtn">Browse...</button>
+                    </div>
+                    <input type="file" id="fileInput" class="hidden-input" accept=".xlsx,.xls,.csv" />
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="group center-group">
+                    <span class="label">عدد الفرق:</span>
+                    <select id="teams">
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="actions"><button class="start-btn" id="startBtn">ابدأ اللعبة</button></div>
+        <div class="error" id="errorText"></div>
+    </div>
+
+    <div class="page hidden" id="gamePage">
+        <div class="game-topbar">
+            <div>
+                <h2 class="game-title">Last Move</h2>
+                <div class="game-subtitle">اختر رقمًا من الشبكة لعرض السؤال</div>
+            </div>
+            <button class="back-btn" id="backBtn">رجوع</button>
+        </div>
+
+        <div class="game-stats" id="teamsBar"></div>
+
+        <div class="board-shell">
+            <div class="board-grid" id="boardGrid"></div>
+        </div>
+
+        <div class="turn-panel">
+            <div class="turn-text-main">الدور الحالي: <span id="currentTurnText"></span></div>
+            <div class="turn-text-sub">الخانات المغلقة: <span id="usedQuestionsText">0</span> / 36</div>
+        </div>
+    </div>
+
+    <div class="modal hidden" id="questionModal">
+        <div class="modal-card">
+            <div class="question-head">
+                <div class="question-team" id="questionTeamText">الفريق 1</div>
+                <div class="timer-box" id="timerBox">30</div>
+            </div>
+
+            <div class="question-text" id="questionText"></div>
+
+            <div class="powers-row" id="powersRow">
+                <button class="power-btn" id="fiftyBtn">حذف إجابتين</button>
+                <button class="power-btn" id="extraTimeBtn">زيادة الوقت</button>
+                <button class="power-btn" id="skipBtn">تبديل السؤال</button>
+            </div>
+
+            <div class="options-grid" id="optionsGrid"></div>
+        </div>
+    </div>
+
+    <div class="modal result-modal hidden" id="resultModal">
+        <div class="modal-card">
+            <h2 class="result-title" id="resultTitle">الفائز هو</h2>
+            <div class="result-details" id="resultDetails"></div>
+            <div class="scores-list" id="scoresList"></div>
+            <button class="result-btn" id="restartBtn">إغلاق</button>
+        </div>
+    </div>
+
+    <script>
+        const text = "Last Move";
+        const titleEl = document.getElementById("title");
+        const browseBtn = document.getElementById("browseBtn");
+        const fileInput = document.getElementById("fileInput");
+        const fileName = document.getElementById("fileName");
+        const startBtn = document.getElementById("startBtn");
+        const teamsSelect = document.getElementById("teams");
+        const errorText = document.getElementById("errorText");
+        const homePage = document.getElementById("homePage");
+        const gamePage = document.getElementById("gamePage");
+        const backBtn = document.getElementById("backBtn");
+        const teamsBar = document.getElementById("teamsBar");
+        const boardGrid = document.getElementById("boardGrid");
+        const currentTurnText = document.getElementById("currentTurnText");
+        const usedQuestionsText = document.getElementById("usedQuestionsText");
+        const questionModal = document.getElementById("questionModal");
+        const questionTeamText = document.getElementById("questionTeamText");
+        const timerBox = document.getElementById("timerBox");
+        const questionText = document.getElementById("questionText");
+        const optionsGrid = document.getElementById("optionsGrid");
+        const resultModal = document.getElementById("resultModal");
+        const resultTitle = document.getElementById("resultTitle");
+        const resultDetails = document.getElementById("resultDetails");
+        const scoresList = document.getElementById("scoresList");
+        const restartBtn = document.getElementById("restartBtn");
+        const fiftyBtn = document.getElementById("fiftyBtn");
+        const extraTimeBtn = document.getElementById("extraTimeBtn");
+        const skipBtn = document.getElementById("skipBtn");
+
+        const TOTAL_CELLS = 36;
+        const BOARD_SIZE = 6;
+        const QUESTION_TIME = 30;
+        const WARNING_TIME = 10;
+
+        const teamColors = ["#3b82f6", "#ef4444", "#22c55e", "#f59e0b", "#a855f7"];
+
+        let i = 0;
+        let allQuestions = [];
+        let gameQuestions = [];
+        let teamsCount = 2;
+        let teamScores = [];
+        let teamPowers = [];
+        let cellOwners = Array(TOTAL_CELLS).fill(null);
+        let currentTeam = 0;
+        let usedCount = 0;
+        let activeQuestion = null;
+        let activeCell = null;
+        let activeCellOriginalText = "";
+        let timerInterval = null;
+        let timeLeft = QUESTION_TIME;
+        let gameEnded = false;
+
+        function typeEffect() {
+            if (i < text.length) {
+                titleEl.textContent += text.charAt(i);
+                i++;
+                setTimeout(typeEffect, 130);
+            }
+        }
+
+        function normalizeRow(row) {
+            const q = row.question || row.Question || row["السؤال"] || row["سؤال"] || "";
+            const o1 = row.option1 || row.Option1 || row["الخيار1"] || row["الخيار 1"] || row["أ"] || row["A"] || "";
+            const o2 = row.option2 || row.Option2 || row["الخيار2"] || row["الخيار 2"] || row["ب"] || row["B"] || "";
+            const o3 = row.option3 || row.Option3 || row["الخيار3"] || row["الخيار 3"] || row["ج"] || row["C"] || "";
+            const o4 = row.option4 || row.Option4 || row["الخيار4"] || row["الخيار 4"] || row["د"] || row["D"] || "";
+            const a = row.correct || row.Correct || row["الإجابة الصحيحة"] || row["الإجابة"] || row.correct_answer || "";
+
+            const options = [o1, o2, o3, o4].map(v => String(v).trim()).filter(Boolean);
+            if (!String(q).trim() || options.length < 2 || !String(a).trim()) return null;
+
+            return { question: String(q).trim(), options, correct: String(a).trim() };
+        }
+
+        function shuffle(array) {
+            const copy = [...array];
+            for (let j = copy.length - 1; j > 0; j--) {
+                const k = Math.floor(Math.random() * (j + 1));
+                [copy[j], copy[k]] = [copy[k], copy[j]];
+            }
+            return copy;
+        }
+
+        function afterFileLoad() {
+            if (allQuestions.length < TOTAL_CELLS) {
+                errorText.textContent = `الملف يحتوي على ${allQuestions.length} سؤال فقط. تحتاج 36 سؤالاً على الأقل.`;
+                return;
+            }
+            errorText.textContent = `تم تحميل ${allQuestions.length} سؤال بنجاح.`;
+        }
+
+        function getTeamColor(index) {
+            return teamColors[index % teamColors.length];
+        }
+
+        function getCurrentTeamBadge() {
+            return `<span class="current-team-badge" style="background:${getTeamColor(currentTeam)};">الفريق ${currentTeam + 1}</span>`;
+        }
+
+        browseBtn.addEventListener("click", () => fileInput.click());
+
+        fileInput.addEventListener("change", event => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            fileName.textContent = file.name;
+            errorText.textContent = "";
+
+            const extension = file.name.split(".").pop().toLowerCase();
+            const reader = new FileReader();
+
+            if (extension === "csv") {
+                reader.onload = e => {
+                    try {
+                        const workbook = XLSX.read(e.target.result, { type: "string" });
+                        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+                        allQuestions = rows.map(normalizeRow).filter(Boolean);
+                        afterFileLoad();
+                    } catch {
+                        allQuestions = [];
+                        errorText.textContent = "صار خطأ أثناء قراءة ملف CSV.";
+                    }
+                };
+                reader.readAsText(file, "UTF-8");
+                return;
+            }
+
+            if (extension === "xlsx" || extension === "xls") {
+                reader.onload = e => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: "array" });
+                        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+                        allQuestions = rows.map(normalizeRow).filter(Boolean);
+                        afterFileLoad();
+                    } catch {
+                        allQuestions = [];
+                        errorText.textContent = "صار خطأ أثناء قراءة الملف.";
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+                return;
+            }
+
+            errorText.textContent = "نوع الملف غير مدعوم. استخدم Excel أو CSV.";
+        });
+
+        function renderTeamsBar() {
+            teamsBar.innerHTML = "";
+
+            teamScores.forEach((score, index) => {
+                const color = getTeamColor(index);
+                const item = document.createElement("div");
+
+                item.className = "team-score-card" + (index === currentTeam ? " active" : "");
+                item.style.borderColor = color;
+                item.style.boxShadow = index === currentTeam
+                    ? `0 0 0 4px ${color}33, 0 14px 30px rgba(0,0,0,.25)`
+                    : "0 8px 25px rgba(0,0,0,.15)";
+
+                item.innerHTML = `
+          <div class="team-name" style="color:${color}">الفريق ${index + 1}</div>
+          <div class="team-score">${score}</div>
+        `;
+
+                teamsBar.appendChild(item);
+            });
+        }
+
+        function renderBoard() {
+            boardGrid.innerHTML = "";
+
+            for (let n = 1; n <= TOTAL_CELLS; n++) {
+                const cell = document.createElement("button");
+                cell.className = "board-cell";
+                cell.textContent = n;
+                cell.type = "button";
+                cell.dataset.number = n;
+                cell.dataset.used = "false";
+                cell.addEventListener("click", () => openQuestion(cell));
+                boardGrid.appendChild(cell);
+            }
+        }
+
+        function updateTurnInfo() {
+            currentTurnText.innerHTML = getCurrentTeamBadge();
+            usedQuestionsText.textContent = usedCount;
+            renderTeamsBar();
+        }
+
+        function startGame() {
+            if (allQuestions.length < TOTAL_CELLS) {
+                errorText.textContent = "ارفع ملفًا فيه 36 سؤالاً على الأقل.";
+                return;
+            }
+
+            teamsCount = Number(teamsSelect.value);
+            teamScores = Array.from({ length: teamsCount }, () => 0);
+            teamPowers = Array.from({ length: teamsCount }, () => ({
+                fifty: true,
+                extraTime: true,
+                skip: true
+            }));
+
+            cellOwners = Array(TOTAL_CELLS).fill(null);
+            currentTeam = 0;
+            usedCount = 0;
+            activeQuestion = null;
+            activeCell = null;
+            activeCellOriginalText = "";
+            gameEnded = false;
+            gameQuestions = shuffle(allQuestions).slice(0, TOTAL_CELLS);
+
+            renderBoard();
+            updateTurnInfo();
+
+            homePage.classList.add("hidden");
+            gamePage.classList.remove("hidden");
+        }
+
+        function updatePowerButtons() {
+            const powers = teamPowers[currentTeam];
+            fiftyBtn.disabled = !powers.fifty;
+            extraTimeBtn.disabled = !powers.extraTime;
+            skipBtn.disabled = !powers.skip;
+        }
+
+        function openQuestion(cell) {
+            if (gameEnded) return;
+            if (cell.dataset.used === "true") return;
+            if (!questionModal.classList.contains("hidden")) return;
+            if (gameQuestions.length === 0) return;
+
+            activeCell = cell;
+            activeCellOriginalText = cell.dataset.number;
+            activeQuestion = gameQuestions.shift();
+
+            const color = getTeamColor(currentTeam);
+
+            activeCell.style.background = color;
+            activeCell.style.color = "#fff";
+            activeCell.textContent = `ف${currentTeam + 1}`;
+
+            questionTeamText.textContent = `دور الفريق ${currentTeam + 1}`;
+            questionTeamText.style.background = color;
+
+            questionText.textContent = activeQuestion.question;
+            optionsGrid.innerHTML = "";
+
+            activeQuestion.options.forEach(option => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "option-btn";
+                btn.textContent = option;
+                btn.addEventListener("click", () => answerQuestion(option));
+                optionsGrid.appendChild(btn);
+            });
+
+            updatePowerButtons();
+            questionModal.classList.remove("hidden");
+            startTimer();
+            updateTurnInfo();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timeLeft = QUESTION_TIME;
+            drawTimer();
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                drawTimer();
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    finishQuestion(false);
+                }
+            }, 1000);
+        }
+
+        function drawTimer() {
+            timerBox.textContent = timeLeft;
+            timerBox.classList.toggle("danger", timeLeft <= WARNING_TIME);
+        }
+
+        function answerQuestion(answer) {
+            clearInterval(timerInterval);
+            const isCorrect = answer === activeQuestion.correct;
+            finishQuestion(isCorrect);
+        }
+
+        function resetActiveCellAndReturnQuestion() {
+            gameQuestions.push(activeQuestion);
+
+            activeCell.style.background = "";
+            activeCell.style.color = "";
+            activeCell.style.boxShadow = "";
+            activeCell.textContent = activeCellOriginalText;
+            activeCell.dataset.used = "false";
+            activeCell.disabled = false;
+
+            questionModal.classList.add("hidden");
+
+            activeQuestion = null;
+            activeCell = null;
+            activeCellOriginalText = "";
+
+            currentTeam = (currentTeam + 1) % teamsCount;
+            updateTurnInfo();
+        }
+
+        function makeLines() {
+            const lines = [];
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                lines.push([r * 6, r * 6 + 1, r * 6 + 2, r * 6 + 3, r * 6 + 4, r * 6 + 5]);
+            }
+
+            for (let c = 0; c < BOARD_SIZE; c++) {
+                lines.push([c, c + 6, c + 12, c + 18, c + 24, c + 30]);
+            }
+
+            lines.push([0, 7, 14, 21, 28, 35]);
+            lines.push([5, 10, 15, 20, 25, 30]);
+
+            return lines;
+        }
+
+        function checkLineWinner(team) {
+            return makeLines().some(line => line.every(index => cellOwners[index] === team));
+        }
+
+        function clearNearWinGlow() {
+            [...boardGrid.children].forEach(cell => cell.classList.remove("glow"));
+        }
+
+        function updateNearWinGlow() {
+            clearNearWinGlow();
+
+            for (let team = 0; team < teamsCount; team++) {
+                for (const line of makeLines()) {
+                    const owned = line.filter(index => cellOwners[index] === team);
+                    const empty = line.filter(index => cellOwners[index] === null);
+
+                    if (owned.length === 5 && empty.length === 1) {
+                        owned.forEach(index => {
+                            const cell = boardGrid.children[index];
+                            cell.classList.add("glow");
+                            cell.style.color = "#fff";
+                        });
+                    }
+                }
+            }
+        }
+
+        function finishQuestion(isCorrect) {
+            timerBox.classList.remove("danger");
+
+            if (!activeCell || !activeQuestion) return;
+
+            if (!isCorrect) {
+                resetActiveCellAndReturnQuestion();
+                return;
+            }
+
+            const cellIndex = Number(activeCell.dataset.number) - 1;
+            const color = getTeamColor(currentTeam);
+
+            cellOwners[cellIndex] = currentTeam;
+
+            activeCell.dataset.used = "true";
+            activeCell.disabled = true;
+            activeCell.classList.add("used");
+            activeCell.style.background = color;
+            activeCell.style.color = "#fff";
+            activeCell.style.boxShadow = `0 0 0 4px ${color}55, 0 8px 18px rgba(0,0,0,.28)`;
+
+            // لا نعرض علامة صح، نخلي رقم الخانة فقط
+            activeCell.textContent = activeCellOriginalText;
+
+            teamScores[currentTeam] += 10;
+            usedCount++;
+
+            questionModal.classList.add("hidden");
+
+            const winningTeam = currentTeam;
+
+            activeQuestion = null;
+            activeCell = null;
+            activeCellOriginalText = "";
+
+            if (checkLineWinner(winningTeam)) {
+                updateTurnInfo();
+                endGame(winningTeam);
+                return;
+            }
+
+            updateNearWinGlow();
+
+            if (usedCount >= TOTAL_CELLS) {
+                updateTurnInfo();
+                endGame();
+                return;
+            }
+
+            currentTeam = (currentTeam + 1) % teamsCount;
+            updateTurnInfo();
+        }
+
+        function useFifty() {
+            if (!activeQuestion || !teamPowers[currentTeam].fifty) return;
+
+            teamPowers[currentTeam].fifty = false;
+
+            const wrongOptions = activeQuestion.options.filter(option => option !== activeQuestion.correct);
+            const toRemove = shuffle(wrongOptions).slice(0, Math.min(2, wrongOptions.length));
+
+            [...optionsGrid.children].forEach(btn => {
+                if (toRemove.includes(btn.textContent)) {
+                    btn.style.visibility = "hidden";
+                    btn.disabled = true;
+                }
+            });
+
+            updatePowerButtons();
+        }
+
+        function useExtraTime() {
+            if (!activeQuestion || !teamPowers[currentTeam].extraTime) return;
+
+            teamPowers[currentTeam].extraTime = false;
+            timeLeft += 10;
+            drawTimer();
+            updatePowerButtons();
+        }
+        function useSkip() {
+            if (!activeQuestion || !activeCell || !teamPowers[currentTeam].skip) return;
+
+            teamPowers[currentTeam].skip = false;
+            clearInterval(timerInterval);
+
+            // رجّع السؤال القديم للقائمة
+            gameQuestions.push(activeQuestion);
+
+            // خذ سؤال جديد لنفس الفريق ونفس الخانة
+            activeQuestion = gameQuestions.shift();
+
+            questionText.textContent = activeQuestion.question;
+            optionsGrid.innerHTML = "";
+
+            activeQuestion.options.forEach(option => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "option-btn";
+                btn.textContent = option;
+                btn.addEventListener("click", () => answerQuestion(option));
+                optionsGrid.appendChild(btn);
+            });
+
+            updatePowerButtons();
+
+            startTimer();
+        }
+        function endGame(lineWinner = null) {
+            gameEnded = true;
+            clearInterval(timerInterval);
+
+            let winnerIndex = lineWinner;
+
+            if (winnerIndex === null) {
+                const maxScore = Math.max(...teamScores);
+                winnerIndex = teamScores.indexOf(maxScore);
+            }
+
+            resultTitle.textContent = "الفائز هو";
+            resultDetails.innerHTML =
+                `<strong style="color:${getTeamColor(winnerIndex)}">الفريق ${winnerIndex + 1}</strong>`;
+
+            scoresList.innerHTML = "";
+            resultModal.classList.remove("hidden");
+        }
+
+        function resetToHome() {
+            clearInterval(timerInterval);
+            questionModal.classList.add("hidden");
+            resultModal.classList.add("hidden");
+            gamePage.classList.add("hidden");
+            homePage.classList.remove("hidden");
+        }
+
+        fiftyBtn.addEventListener("click", useFifty);
+        extraTimeBtn.addEventListener("click", useExtraTime);
+        skipBtn.addEventListener("click", useSkip);
+        backBtn.addEventListener("click", resetToHome);
+        restartBtn.addEventListener("click", resetToHome);
+        startBtn.addEventListener("click", startGame);
+
+        typeEffect();
+    </script>
+</body>
+
+</html>
